@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Statistik – AJIB</title>
+  <link rel="stylesheet" href="styles.css"/>
+  <script>try{if(localStorage.getItem('AJIB_THEME')==='dark'){document.documentElement.classList.add('dark');}}catch(e){}</script>
+  <script defer src="theme.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar-wrap">
+    <nav class="sidebar">
+      <div class="side-items">
+        <button class="side-item" data-route="dashboard.html" title="Dashboard" onclick="location.href='dashboard.html'">
+          <svg viewBox="0 0 24 24"><path d="M12 3 2 12h3v8h6v-6h2v6h6v-8h3L12 3Z"/></svg>
+        </button>
+        <button class="side-item" data-route="database.html" title="Database AJIB" onclick="location.href='database.html'">
+          <svg viewBox="0 0 16 16"><path d="M0 2a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2zm15 2h-4v3h4zm0 4h-4v3h4zm0 4h-4v3h3a1 1 0 0 0 1-1zm-5 3v-3H6v3zm-5 0v-3H1v2a1 1 0 0 0 1 1zm-4-4h4V8H1zm0-4h4V4H1zm5-3v3h4V4zm4 4H6v3h4z"/></svg>
+        </button>
+        <button class="side-item" data-route="dataresign.html" title="Data Resign" onclick="location.href='dataresign.html'">
+          <svg viewBox="0 0 24 24"><path d="M4 5h16v4H4V5Zm0 5h16v4H4v-4Zm0 5h16v4H4v-4Z"/></svg>
+        </button>
+        <button class="side-item active" data-route="statistik.html" title="Statistik" onclick="location.href='statistik.html'">
+          <svg viewBox="0 0 16 16"><path d="M11 2a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v12h.5a.5.5 0 0 1 0 1H.5a.5.5 0 0 1 0-1H1v-3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3h1V7a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v7h1zm1 12h2V2h-2zm-3 0V7H7v7zm-5 0v-3H2v3z"/></svg>
+        </button>
+        <button class="side-item" title="Logout" onclick="logout()">
+          <svg viewBox="0 0 16 16"><path d="M6 12.5a.5.5 0 0 0 .5.5h8a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 0-.5-.5h-8a.5.5 0 0 0-.5.5v2a.5.5 0 0 1-1 0v-2A1.5 1.5 0 0 1 6.5 2h8A1.5 1.5 0 0 1 16 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 5 12.5v-2a.5.5 0 0 1 1 0z"/><path d="M.146 8.354a.5.5 0 0 1 0-.708l3-3a.5.5 0 1 1 .708.708L1.707 7.5H10.5a.5.5 0 0 1 0 1H1.707l2.147 2.146a.5.5 0 1 1-.708.708z"/></svg>
+        </button>
+      </div>
+    </nav>
+  </aside>
+
+  <main class="content">
+    <div class="content-header">
+      <div class="title">Statistik AJIB</div>
+      <div class="controls"><button class="btn" onclick="reload()">Muat Ulang</button></div>
+    </div>
+
+    <div id="notice" class="notice"></div>
+
+    <div class="grid">
+      <div class="card"><h3>Mapping Petugas per Wilayah</h3><canvas id="chartMapping"></canvas></div>
+      <div class="card"><h3>Distribusi per Wilayah</h3><canvas id="chartWilayah"></canvas></div>
+      <div class="card"><h3>Kelompok Umur</h3><canvas id="chartAge"></canvas></div>
+      <div class="card"><h3>Status Pernikahan</h3><canvas id="chartNikah"></canvas></div>
+    </div>
+  </main>
+</div>
+  
+<script>
+const API_URL   = "https://script.google.com/macros/s/AKfycbw5IrfoDF4JRJzWEZj3VIBv1vDizwHf6RtdjyWlKPeRvxyEjEjl0PMecxwEuEjcMb9g8g/exec";
+const API_TOKEN = "12pjlp34";
+
+function requireAuth(){if(!localStorage.getItem('AJIB_SESSION')){location.href='index.html';}}
+function logout(){localStorage.removeItem('AJIB_SESSION');location.href='index.html';}
+requireAuth();
+
+let headers=[], rows=[], charts={};
+
+async function apiAll(){
+  const url=new URL(API_URL);
+  url.searchParams.set('page','1'); url.searchParams.set('pageSize','all');
+  url.searchParams.set('token',API_TOKEN);
+  const res=await fetch(url); const text=await res.text();
+  try{return JSON.parse(text);}catch(_){return {error:'Response bukan JSON',raw:text};}
+}
+function destroyCharts(){Object.values(charts).forEach(ch=>ch && ch.destroy && ch.destroy()); charts={};}
+function text(v){return (v==null?'':String(v)).trim();}
+function normGender(v){v=text(v).toLowerCase(); if(/^l|laki|pria|male/.test(v)) return 'Laki-laki'; if(/^p|perempuan|wanita|female/.test(v)) return 'Perempuan'; return 'Lainnya';}
+function getAge(x){const s=text(x); const n=parseFloat(s.replace(',','.')); if(!isNaN(n)&&n<120) return Math.floor(n); const d=new Date(s); if(!isNaN(d)) {const t=new Date(); let a=t.getFullYear()-d.getFullYear(); const m=t.getMonth()-d.getMonth(); if(m<0||(m===0&&t.getDate()<d.getDate())) a--; return a;} return null;}
+function bucket(age){ if(age==null||age<0||age>120) return 'Tidak diketahui'; if(age<=25) return '≤25'; if(age<=30) return '26–30'; if(age<=35) return '31–35'; if(age<=40) return '36–40'; if(age<=45) return '41–45'; if(age<=50) return '46–50'; return '51+'; }
+
+function guess(nameList){ const lower=headers.map(h=>h.toLowerCase()); for(const k of nameList){ const i=lower.findIndex(h=>h.includes(k)); if(i>=0) return headers[i]; } return null; }
+
+function render(){
+  const colWilayah=guess(['wilayah','kota','penempatan','tempat tugas']) || headers[0];
+  const colGender =guess(['jenis kelamin','gender','jk']) || headers[1];
+  const colUmur   =guess(['umur','usia','tanggal lahir','tgl lahir','dob']) || headers[2];
+  const colStatus =guess(['status pernikahan','perkawinan','status kawin']) || headers[3];
+
+  // 1) Mapping per wilayah
+  const wilayah = Array.from(new Set(rows.map(r=>text(r[colWilayah])).filter(Boolean))).sort();
+  const male=new Array(wilayah.length).fill(0), female=new Array(wilayah.length).fill(0), total=new Array(wilayah.length).fill(0);
+  rows.forEach(r=>{
+    const w=text(r[colWilayah]); if(!w) return;
+    const i=wilayah.indexOf(w); if(i<0) return; const g=normGender(r[colGender]); total[i]++; if(g==='Laki-laki') male[i]++; else if(g==='Perempuan') female[i]++;
+  });
+  charts.map=new Chart(document.getElementById('chartMapping'),{
+    type:'bar',
+    data:{labels:wilayah,datasets:[
+      {label:'Laki-laki',data:male,backgroundColor:'#36A2EB'},
+      {label:'Perempuan',data:female,backgroundColor:'#FF6FA5'},
+      {label:'Total',data:total,backgroundColor:'#6C5CE7'}
+    ]},
+    options:{responsive:true,scales:{y:{beginAtZero:true}}}
+  });
+  charts.wilayah=new Chart(document.getElementById('chartWilayah'),{
+    type:'doughnut',
+    data:{labels:wilayah, datasets:[{data:total, backgroundColor:['#6C5CE7','#36A2EB','#22C55E','#FDBA74','#FF6FA5','#7C4DFF','#14B8A6','#60A5FA','#F472B6','#FCD34D']}]},
+    options:{responsive:true}
+  });
+
+  // 2) Usia
+  const m=new Map(); rows.forEach(r=>{ const a=getAge(r[colUmur]); const b=bucket(a); m.set(b,(m.get(b)||0)+1); });
+  const order=['≤25','26–30','31–35','36–40','41–45','46–50','51+','Tidak diketahui'];
+  const labels=order.filter(k=>m.has(k)), data=labels.map(k=>m.get(k));
+  charts.age=new Chart(document.getElementById('chartAge'),{type:'bar',data:{labels,datasets:[{label:'Jumlah',data,backgroundColor:'#8b5cf6'}]},options:{responsive:true,scales:{y:{beginAtZero:true}}}});
+
+  // 3) Status nikah
+  const c=new Map(); rows.forEach(r=>{ const k=text(r[colStatus])||'Tidak diketahui'; c.set(k,(c.get(k)||0)+1);});
+  const l=Array.from(c.keys()), d= l.map(k=>c.get(k));
+  charts.nikah=new Chart(document.getElementById('chartNikah'),{type:'doughnut',data:{labels:l,datasets:[{data:d,backgroundColor:['#6C5CE7','#36A2EB','#22C55E','#FDBA74','#FF6FA5','#7C4DFF']}]},options:{responsive:true}});
+}
+
+async function reload(){
+  const notice=document.getElementById('notice'); notice.style.display='none'; notice.textContent='';
+  const data=await apiAll(); if(data && data.error){ notice.style.display='block'; notice.textContent='Gagal memuat: '+data.error; return; }
+  headers=data.headers||[]; rows=data.rows||[]; if(!headers.length){ notice.style.display='block'; notice.textContent='Sheet kosong / header tidak ditemukan.'; return; }
+  destroyCharts(); render();
+}
+reload();
+</script>
+</body>
+</html>

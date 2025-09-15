@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Dashboard – AJIB</title>
+  <link rel="stylesheet" href="styles.css"/>
+  <script>
+    // jalankan dark-mode secepat mungkin (tanpa flicker)
+    try{ if(localStorage.getItem('AJIB_THEME')==='dark'){ document.documentElement.classList.add('dark'); } }catch(e){}
+  </script>
+  <script defer src="theme.js"></script>
+</head>
+<body>
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar-wrap">
+    <nav class="sidebar">
+      <div class="side-items">
+        <button class="side-item active" data-route="dashboard.html" title="Dashboard" onclick="location.href='dashboard.html'">
+          <svg viewBox="0 0 24 24"><path d="M12 3 2 12h3v8h6v-6h2v6h6v-8h3L12 3Z"/></svg>
+        </button>
+        <button class="side-item" data-route="database.html" title="Database AJIB" onclick="location.href='database.html'">
+          <svg viewBox="0 0 16 16"><path d="M0 2a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2zm15 2h-4v3h4zm0 4h-4v3h4zm0 4h-4v3h3a1 1 0 0 0 1-1zm-5 3v-3H6v3zm-5 0v-3H1v2a1 1 0 0 0 1 1zm-4-4h4V8H1zm0-4h4V4H1zm5-3v3h4V4zm4 4H6v3h4z"/></svg>
+        </button>
+        <button class="side-item" data-route="dataresign.html" title="Data Resign" onclick="location.href='dataresign.html'">
+          <svg viewBox="0 0 24 24"><path d="M4 5h16v4H4V5Zm0 5h16v4H4v-4Zm0 5h16v4H4v-4Z"/></svg>
+        </button>
+        <button class="side-item" data-route="statistik.html" title="Statistik" onclick="location.href='statistik.html'">
+          <svg viewBox="0 0 16 16"><path d="M11 2a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v12h.5a.5.5 0 0 1 0 1H.5a.5.5 0 0 1 0-1H1v-3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3h1V7a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v7h1zm1 12h2V2h-2zm-3 0V7H7v7zm-5 0v-3H2v3z"/></svg>
+        </button>
+        <button class="side-item" title="Logout" onclick="logout()">
+          <svg viewBox="0 0 16 16"><path d="M6 12.5a.5.5 0 0 0 .5.5h8a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 0-.5-.5h-8a.5.5 0 0 0-.5.5v2a.5.5 0 0 1-1 0v-2A1.5 1.5 0 0 1 6.5 2h8A1.5 1.5 0 0 1 16 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 5 12.5v-2a.5.5 0 0 1 1 0z"/><path d="M.146 8.354a.5.5 0 0 1 0-.708l3-3a.5.5 0 1 1 .708.708L1.707 7.5H10.5a.5.5 0 0 1 0 1H1.707l2.147 2.146a.5.5 0 1 1-.708.708z"/></svg>
+        </button>
+      </div>
+    </nav>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="content dashboard">
+    <!-- kiri -->
+    <section class="left-col">
+      <div class="header">
+        <div class="title">Dashboard AJIB</div>
+        <div><button class="btn" onclick="reloadAll()">Muat ulang</button></div>
+      </div>
+
+      <div id="notice" class="notice"></div>
+
+      <!-- KPI ringkas -->
+      <div class="kpi">
+        <div class="item">
+          <div class="t">Total Nama AJIB</div>
+          <div class="v" id="kpi-total">-</div>
+        </div>
+        <div class="item">
+          <div class="t">Jumlah Wilayah (Kota)</div>
+          <div class="v" id="kpi-kota">-</div>
+        </div>
+        <div class="item">
+          <div class="t">Jumlah Kecamatan</div>
+          <div class="v" id="kpi-kec">-</div>
+        </div>
+      </div>
+
+      <!-- TABEL MAPPING -->
+      <div class="card">
+        <h3>Mapping Petugas AJIB (berdasarkan sheet: <em>untukstatistik</em>)</h3>
+        <section class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Tempat Tugas</th>
+                <th>Jumlah</th>
+                <th>Laki-Laki</th>
+                <th>Perempuan</th>
+              </tr>
+            </thead>
+            <tbody id="tb-mapping"></tbody>
+            <tfoot>
+              <tr>
+                <th style="text-align:right">TOTAL</th>
+                <th id="sum-jumlah">0</th>
+                <th id="sum-male">0</th>
+                <th id="sum-female">0</th>
+              </tr>
+            </tfoot>
+          </table>
+        </section>
+      </div>
+
+      <!-- JUMLAH PER TINGKAT -->
+      <div class="card">
+        <h3>Jumlah per Tingkat</h3>
+        <section class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Keterangan</th><th style="width:120px">Total</th></tr>
+            </thead>
+            <tbody id="tb-tingkat"></tbody>
+          </table>
+        </section>
+      </div>
+
+      <!-- WILAYAH DOMISILI -->
+      <div class="card">
+        <h3>Wilayah Domisili</h3>
+        <section class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Wilayah</th><th style="width:120px">Jumlah</th></tr>
+            </thead>
+            <tbody id="tb-domisili"></tbody>
+          </table>
+        </section>
+      </div>
+    </section>
+
+    <!-- kanan -->
+    <aside class="right-col">
+      <!-- Kartu sapaan (tanpa tombol Get Access) -->
+      <div class="hero-black card" style="box-shadow:none;border:none">
+        <svg width="92" height="92" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="8" y="16" width="104" height="72" rx="12" fill="#0F172A"/>
+          <rect x="16" y="24" width="88" height="8" rx="4" fill="#1F2937"/>
+          <rect x="16" y="40" width="64" height="8" rx="4" fill="#1F2937"/>
+          <circle cx="92" cy="72" r="18" fill="#22C55E"/>
+          <path d="M86 72l4 4 8-10" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="txt">
+          <h2>hai, selamat datang.</h2>
+          <p><strong id="uname">USER</strong> — semoga harimu menyenangkan ✨</p>
+        </div>
+      </div>
+
+      <!-- Kalender -->
+      <div class="calendar card">
+        <div class="cal-head">
+          <button class="btn" onclick="prevMonth()">‹</button>
+          <div id="cal-title" style="font-weight:600"></div>
+          <div class="nav">
+            <button class="btn" onclick="today()">Today</button>
+            <button class="btn" onclick="nextMonth()">›</button>
+          </div>
+        </div>
+        <div class="cal-grid" id="cal-week">
+          <div class="muted">Min</div><div class="muted">Sen</div><div class="muted">Sel</div>
+          <div class="muted">Rab</div><div class="muted">Kam</div><div class="muted">Jum</div><div class="muted">Sab</div>
+        </div>
+        <div class="cal-grid" id="cal-days" style="margin-top:6px"></div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+// ====== KONFIG API ======
+const API_URL   = "https://script.google.com/macros/s/AKfycbw5IrfoDF4JRJzWEZj3VIBv1vDizwHf6RtdjyWlKPeRvxyEjEjl0PMecxwEuEjcMb9g8g/exec";
+const API_TOKEN = "12pjlp34";
+
+// ====== AUTH KLIEN ======
+function requireAuth(){
+  const s = localStorage.getItem('AJIB_SESSION');
+  if(!s){ location.href='index.html'; return null; }
+  return JSON.parse(s);
+}
+const session = requireAuth();
+document.getElementById('uname').textContent = session?.username || 'USER';
+function logout(){ localStorage.removeItem('AJIB_SESSION'); location.href='index.html'; }
+
+// ====== STATE ======
+let headers=[], rows=[];
+
+// ====== UTIL ======
+const nf = new Intl.NumberFormat('id-ID');
+const asNum = v => {
+  if (v === null || v === undefined) return 0;
+  const n = Number(String(v).toString().replace(/[^\d.-]/g,''));
+  return isNaN(n) ? 0 : n;
+};
+const t = s => (s==null?'':String(s).trim());
+const html = s => String(s).replace(/[&<>"']/g,m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+
+// cari kolom berdasarkan kata kunci (fleksibel)
+function findCol(keys){
+  const low = headers.map(h => h.toLowerCase());
+  for(const k of keys){
+    const i = low.findIndex(h => h.includes(k));
+    if(i>=0) return headers[i];
+  }
+  return null;
+}
+
+// ====== AMBIL DATA DARI SHEET "untukstatistik" ======
+async function fetchStatSheet(){
+  const url = new URL(API_URL);
+  url.searchParams.set('page','1');
+  url.searchParams.set('pageSize','all');
+  url.searchParams.set('sheet','untukstatistik');
+  url.searchParams.set('token', API_TOKEN);
+  const res  = await fetch(url);
+  const text = await res.text();
+  try { return JSON.parse(text); } catch(e){ return { error:'Response bukan JSON', raw:text }; }
+}
+
+// ====== RENDER ======
+function renderMapping(){
+  // deteksi kolom
+  const colTempat = findCol(['tempat tugas','wilayah','unit','penempatan','lokasi']) || headers[0];
+  const colJumlah = findCol(['jumlah','total']);
+  const colMale   = findCol(['laki','laki-laki','male']);
+  const colFemale = findCol(['perempuan','wanita','female']);
+
+  // ambil baris yang memang berisi mapping
+  const data = rows
+    .filter(r => t(r[colTempat]) && (r[colJumlah]!=null || r[colMale]!=null || r[colFemale]!=null))
+    .map(r => ({
+      tempat: t(r[colTempat]),
+      jumlah: asNum(r[colJumlah]),
+      male:   asNum(r[colMale]),
+      female: asNum(r[colFemale]),
+    }));
+
+  // urutkan agar mirip contoh (TOTAL di-handle tfoot)
+  const orderHint = ['Dinas', 'Jakarta Pusat','Jakarta Barat','Jakarta Selatan','Jakarta Timur','Jakarta Utara','Kepulauan Seribu'];
+  data.sort((a,b)=>{
+    const ia = orderHint.findIndex(k => a.tempat.toLowerCase().includes(k.toLowerCase()));
+    const ib = orderHint.findIndex(k => b.tempat.toLowerCase().includes(k.toLowerCase()));
+    return (ia<0?999:ia) - (ib<0?999:ib);
+  });
+
+  // render rows
+  const tb = document.getElementById('tb-mapping');
+  tb.innerHTML = data.map(r => `
+    <tr>
+      <td>${html(r.tempat)}</td>
+      <td>${nf.format(r.jumlah)}</td>
+      <td>${nf.format(r.male)}</td>
+      <td>${nf.format(r.female)}</td>
+    </tr>
+  `).join('');
+
+  // total
+  const sumJ = data.reduce((s,r)=>s+r.jumlah,0);
+  const sumM = data.reduce((s,r)=>s+r.male,0);
+  const sumF = data.reduce((s,r)=>s+r.female,0);
+  document.getElementById('sum-jumlah').textContent = nf.format(sumJ);
+  document.getElementById('sum-male').textContent   = nf.format(sumM);
+  document.getElementById('sum-female').textContent = nf.format(sumF);
+
+  // update KPI total (kalau tersedia)
+  document.getElementById('kpi-total').textContent = nf.format(sumJ || data.length);
+}
+
+function renderTingkat(){
+  // Coba deteksi baris "JUMLAH AJIB DI DINAS/WALIKOTA/KECAMATAN/KELURAHAN"
+  const colLabel = findCol(['keterangan','label','tingkat','kategori','tempat tugas']) || headers[0];
+  const colTotal = findCol(['jumlah','total']) || headers[1];
+
+  const wanted = [
+    ['JUMLAH AJIB DI DINAS',      /dinas/i],
+    ['JUMLAH AJIB DI WALIKOTA',   /wali\s*kota|walikota/i],
+    ['JUMLAH AJIB DI KECAMATAN',  /kecamatan/i],
+    ['JUMLAH AJIB DI KELURAHAN',  /kelurahan/i],
+  ];
+
+  const pairs = [];
+  for(const [label, rx] of wanted){
+    const row = rows.find(r => rx.test(t(r[colLabel])));
+    if(row) pairs.push([label, asNum(row[colTotal])]);
+  }
+
+  // Fallback: jika sheet memakai label persis di kolom label
+  if(pairs.length<4){
+    for(const [label] of wanted){
+      if(pairs.find(p=>p[0]===label)) continue;
+      const row = rows.find(r => t(r[colLabel]).toLowerCase() === label.toLowerCase());
+      if(row) pairs.push([label, asNum(row[colTotal])]);
+    }
+  }
+
+  const tb = document.getElementById('tb-tingkat');
+  tb.innerHTML = pairs.map(([name, val]) => `
+    <tr><td>${html(name)}</td><td style="text-align:right">${nf.format(val)}</td></tr>
+  `).join('');
+
+  // isi KPI kota/kecamatan jika tersedia pada sheet lain => biarkan dari mapping/DOMISILI
+}
+
+function renderDomisili(){
+  const colWil = findCol(['wilayah domisili','domisili','wilayah','kota','kabupaten']);
+  const colJml = findCol(['jumlah','total','jml']);
+  if(!colWil || !colJml){ 
+    document.getElementById('tb-domisili').innerHTML = `<tr><td colspan="2">Data domisili tidak ditemukan di sheet.</td></tr>`;
+    return;
+  }
+  // ambil baris yang memang bagian domisili (hindari baris mapping jika bercampur)
+  // petunjuk: biasanya terletak di blok "wilayah domisili" => kolom wil berisi nama kota sekitar jabodetabek
+  const guess = ['Bekasi','Bogor','Depok','Tangerang','Jakarta','Seribu','Karawang','Cikarang'];
+  const list = rows
+    .filter(r => t(r[colWil]))
+    .filter(r => {
+      const s = t(r[colWil]).toLowerCase();
+      return guess.some(g => s.includes(g.toLowerCase()));
+    })
+    .map(r => [t(r[colWil]), asNum(r[colJml])]);
+
+  // Kalau list kosong, tampilkan semua baris yang punya colWil + colJml
+  const finalList = list.length ? list : rows.filter(r => t(r[colWil])).map(r=>[t(r[colWil]), asNum(r[colJml])]);
+
+  const tb = document.getElementById('tb-domisili');
+  tb.innerHTML = finalList.map(([n,c]) => `
+    <tr><td>${html(n)}</td><td style="text-align:right">${nf.format(c)}</td></tr>
+  `).join('');
+}
+
+// ====== LOAD SEMUA ======
+async function reloadAll(){
+  const notice = document.getElementById('notice');
+  notice.style.display='none'; notice.textContent='';
+
+  const data = await fetchStatSheet();
+  if(data && data.error){
+    notice.style.display='block';
+    notice.textContent = 'Gagal memuat: ' + data.error + (data.raw ? ' — Cek isi sheet "untukstatistik".' : '');
+    return;
+  }
+  headers = Array.isArray(data?.headers)?data.headers:[];
+  rows    = Array.isArray(data?.rows)?data.rows:[];
+  if(!headers.length){
+    notice.style.display='block';
+    notice.textContent='Sheet "untukstatistik" kosong / header tidak ada.';
+    return;
+  }
+
+  renderMapping();
+  renderTingkat();
+  renderDomisili();
+
+  // perkiraan KPI kota/kecamatan dari nama baris
+  try{
+    // jumlah wilayah (kota) = banyaknya entri mapping yg mengandung "jakarta"/"kegiatan" dlsb (sekadar indikator)
+    const kotaSet = new Set(
+      rows.map(r => t(r[findCol(['tempat tugas','wilayah','lokasi'])||headers[0]])).filter(Boolean)
+    );
+    document.getElementById('kpi-kota').textContent = nf.format(kotaSet.size);
+  }catch(_){}
+}
+
+// ====== KALENDER ======
+let cal={month:new Date().getMonth(), year:new Date().getFullYear()};
+function buildCalendar(){
+  const title=document.getElementById('cal-title'), days=document.getElementById('cal-days');
+  const names=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+  title.textContent=`${names[cal.month]} ${cal.year}`;
+  days.innerHTML='';
+  const first=new Date(cal.year,cal.month,1), start=(first.getDay()+6)%7;
+  const daysIn=new Date(cal.year,cal.month+1,0).getDate(), daysPrev=new Date(cal.year,cal.month,0).getDate();
+  for(let i=0;i<start;i++){ const d=document.createElement('div'); d.className='muted'; d.textContent=daysPrev-start+i+1; days.appendChild(d); }
+  const tdy=new Date();
+  for(let d=1; d<=daysIn; d++){
+    const el=document.createElement('div');
+    const isToday=d===tdy.getDate()&&cal.month===tdy.getMonth()&&cal.year===tdy.getFullYear();
+    el.className=isToday?'today':'';
+    el.textContent=d;
+    days.appendChild(el);
+  }
+  const filled=start+daysIn, remain=(7-(filled%7))%7;
+  for(let i=1;i<=remain;i++){ const d=document.createElement('div'); d.className='muted'; d.textContent=i; days.appendChild(d); }
+}
+function prevMonth(){ cal.month--; if(cal.month<0){cal.month=11;cal.year--;} buildCalendar(); }
+function nextMonth(){ cal.month++; if(cal.month>11){cal.month=0;cal.year++;} buildCalendar(); }
+function today(){ cal.month=new Date().getMonth(); cal.year=new Date().getFullYear(); buildCalendar(); }
+
+// start
+reloadAll();
+buildCalendar();
+</script>
+</body>
+</html>

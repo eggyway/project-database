@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>Database AJIB</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script>
+    try{ if(localStorage.getItem('AJIB_THEME')==='dark'){ document.documentElement.classList.add('dark'); } }catch(e){}
+  </script>
+  <script defer src="theme.js"></script>
+
+  <!-- Tambahan gaya ringan untuk modal detail & toast -->
+  <style>
+    /* Modal detail */
+    .detail-modal { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; z-index:1000; }
+    .detail-card  { background:var(--panel,#fff); color:var(--text,#1f2937); border:1px solid var(--border,#eef0ff);
+                    width:min(1000px,92vw); max-height:90vh; overflow:auto; border-radius:18px; box-shadow:0 18px 50px rgba(0,0,0,.2); }
+    .detail-head  { display:flex; align-items:center; justify-content:space-between; padding:16px 18px; border-bottom:1px solid var(--border,#eef0ff); position:sticky; top:0; background:inherit; z-index:1; }
+    .detail-title { font-weight:700; font-size:16px; }
+    .detail-close { width:36px; height:36px; border-radius:10px; border:1px solid var(--border,#e5e7eb); background:var(--card,#fff); cursor:pointer; display:grid; place-items:center; }
+    .detail-body  { padding:18px; }
+    .grid-2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    @media (max-width: 720px){ .grid-2{ grid-template-columns:1fr; } }
+    .f-row { display:flex; flex-direction:column; gap:6px; }
+    .f-row label { font-size:12px; color:var(--muted,#6b7280); }
+    .f-row input, .f-row select, .f-row textarea {
+      padding:10px 12px; border:1px solid var(--border,#e5e7eb); background:#fff; border-radius:12px; outline:none;
+    }
+    .f-row input:focus, .f-row select:focus, .f-row textarea:focus { border-color:#a5b4fc; box-shadow:0 0 0 3px rgba(99,102,241,.15); }
+    .invalid { border-color:#ef4444 !important; box-shadow:0 0 0 3px rgba(239,68,68,.12) !important; }
+    .err { font-size:12px; color:#b91c1c; }
+
+    .detail-actions { display:flex; gap:10px; justify-content:flex-end; padding:14px 18px; border-top:1px solid var(--border,#eef0ff); position:sticky; bottom:0; background:inherit; }
+    .btn { padding:10px 14px; border-radius:12px; border:1px solid var(--border,#e5e7eb); background:#fff; cursor:pointer; }
+    .btn.primary { background:#6C5CE7; border-color:#6C5CE7; color:#fff; }
+    .btn.danger  { background:#ef4444; border-color:#ef4444; color:#fff; }
+
+    /* Toast */
+    .toast { position:fixed; right:18px; bottom:18px; padding:12px 14px; border-radius:12px; color:#0b3d1e;
+             background:#dcfce7; border:1px solid #86efac; box-shadow:0 8px 30px rgba(0,0,0,.12); display:none; z-index:1100; }
+    .toast.error { background:#fee2e2; color:#7f1d1d; border-color:#fecaca; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar-wrap">
+    <nav class="sidebar">
+      <div class="side-items">
+        <button class="side-item" data-route="dashboard.html" title="Dashboard" onclick="location.href='dashboard.html'">
+          <svg viewBox="0 0 24 24"><path d="M12 3 2 12h3v8h6v-6h2v6h6v-8h3L12 3Z"/></svg>
+        </button>
+        <button class="side-item active" data-route="database.html" title="Database AJIB" onclick="location.href='database.html'">
+          <svg viewBox="0 0 16 16"><path d="M0 2a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2zm15 2h-4v3h4zm0 4h-4v3h4zm0 4h-4v3h3a1 1 0 0 0 1-1zm-5 3v-3H6v3zm-5 0v-3H1v2a1 1 0 0 0 1 1zm-4-4h4V8H1zm0-4h4V4H1zm5-3v3h4V4zm4 4H6v3h4z"/></svg>
+        </button>
+        <button class="side-item" data-route="dataresign.html" title="Data Resign" onclick="location.href='dataresign.html'">
+          <svg viewBox="0 0 24 24"><path d="M4 5h16v4H4V5Zm0 5h16v4H4v-4Zm0 5h16v4H4v-4Z"/></svg>
+        </button>
+        <button class="side-item" data-route="statistik.html" title="Statistik" onclick="location.href='statistik.html'">
+          <svg viewBox="0 0 16 16"><path d="M11 2a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v12h.5a.5.5 0 0 1 0 1H.5a.5.5 0 0 1 0-1H1v-3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3h1V7a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v7h1zm1 12h2V2h-2zm-3 0V7H7v7zm-5 0v-3H2v3z"/></svg>
+        </button>
+        <button class="side-item" title="Logout" onclick="logout()">
+          <svg viewBox="0 0 16 16"><path d="M6 12.5a.5.5 0 0 0 .5.5h8a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 0-.5-.5h-8a.5.5 0 0 0-.5.5v2a.5.5 0 0 1-1 0v-2A1.5 1.5 0 0 1 6.5 2h8A1.5 1.5 0 0 1 16 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 5 12.5v-2a.5.5 0 0 1 1 0z"/><path d="M.146 8.354a.5.5 0 0 1 0-.708l3-3a.5.5 0 1 1 .708.708L1.707 7.5H10.5a.5.5 0 0 1 0 1H1.707l2.147 2.146a.5.5 0 1 1-.708.708z"/></svg>
+        </button>
+      </div>
+    </nav>
+  </aside>
+
+  <!-- Main -->
+  <main class="content">
+    <div class="content-header">
+      <div class="title">Database Petugas Antar Jemput Izin Bermotor (AJIB)</div>
+      <div class="controls">
+        <label class="search"><input id="q" type="search" placeholder="Cari..." oninput="applySearch(this.value)"/></label>
+        <select class="page-size" id="pageSize" onchange="changePageSize(this.value)">
+          <option value="25" selected>25</option>
+          <option value="50">50</option>
+          <option value="75">75</option>
+          <option value="100">100</option>
+          <option value="all">Show all</option>
+        </select>
+        <button class="btn" onclick="openAdd()">+ Tambah</button>
+      </div>
+    </div>
+
+    <div id="notice" class="notice"></div>
+
+    <section class="table-wrap">
+      <table>
+        <thead id="thead"></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </section>
+    <div class="pagination" id="pagination"></div>
+  </main>
+</div>
+
+<!-- Modal lama (Add/Quick Edit) – tetap ada bila Anda ingin pakai) -->
+<div id="modal" class="modal" role="dialog" aria-modal="true" aria-hidden="true" style="display:none">
+  <div class="card">
+    <div id="modalTitle" style="font-weight:700;margin-bottom:8px">Edit</div>
+    <div id="formFields"></div>
+    <div class="actions">
+      <button class="btn" onclick="closeModal()">Batal</button>
+      <button class="btn primary" id="saveBtn">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DETAIL (fullmasterdatabase) -->
+<div id="detailModal" class="detail-modal" aria-hidden="true">
+  <div class="detail-card">
+    <div class="detail-head">
+      <div class="detail-title">Edit Data Lengkap</div>
+      <button class="detail-close" onclick="closeDetail()" aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24"><path fill="currentColor" d="M6.7 5.3 5.3 6.7 10.6 12l-5.3 5.3 1.4 1.4L12 13.4l5.3 5.3 1.4-1.4L13.4 12l5.3-5.3-1.4-1.4L12 10.6z"/></svg>
+      </button>
+    </div>
+    <div class="detail-body">
+      <form id="detailForm" class="grid-2"></form>
+    </div>
+    <div class="detail-actions">
+      <button class="btn" onclick="closeDetail()">Close</button>
+      <button class="btn primary" onclick="saveDetail()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast"></div>
+
+<script>
+/* ====== API CONFIG ====== */
+const API_URL   = "https://script.google.com/macros/s/AKfycbw5IrfoDF4JRJzWEZj3VIBv1vDizwHf6RtdjyWlKPeRvxyEjEjl0PMecxwEuEjcMb9g8g/exec";
+const API_TOKEN = "12pjlp34";
+const SHEET_LIST = "";                  // sheet listing utama (kosong = default server)
+const SHEET_FULL = "fullmasterdatabase"; // sheet detail
+
+/* ====== AUTH ====== */
+function requireAuth(){
+  const s = localStorage.getItem('AJIB_SESSION');
+  if(!s){ location.href='index.html'; return null; }
+  return JSON.parse(s);
+}
+requireAuth();
+function logout(){ localStorage.removeItem('AJIB_SESSION'); location.href='index.html'; }
+
+/* ===== STATE ===== */
+let headers = [], rows = [], currentPage=1, pageSize=25;
+
+/* ===== API HELPERS ===== */
+async function apiRead({page=1,pageSize=25,q='',sheet=SHEET_LIST}={}){
+  try{
+    const url = new URL(API_URL);
+    url.searchParams.set('page', page);
+    url.searchParams.set('pageSize', pageSize);
+    if(q) url.searchParams.set('q', q);
+    if(sheet) url.searchParams.set('sheet', sheet);
+    url.searchParams.set('token', API_TOKEN);
+    const res = await fetch(url);
+    const txt = await res.text();
+    try{ return JSON.parse(txt); }catch(_){ return { ok:false, error:'Response bukan JSON', raw:txt }; }
+  }catch(e){ return { ok:false, error:String(e) }; }
+}
+async function apiDelete(rowNumber){
+  const body = new URLSearchParams();
+  body.set('token', API_TOKEN);
+  if(SHEET_LIST) body.set('sheet', SHEET_LIST);
+  body.set('action', 'delete');
+  body.set('rowNumber', String(rowNumber));
+  const res = await fetch(API_URL, { method:'POST', headers:{ 'Content-Type':'application/x-www-form-urlencoded' }, body });
+  return await res.json();
+}
+async function apiUpdate(rowNumber, dataObj, sheet=SHEET_LIST){
+  const body = new URLSearchParams();
+  body.set('token', API_TOKEN);
+  if(sheet) body.set('sheet', sheet);
+  body.set('action', 'update');
+  body.set('rowNumber', String(rowNumber));
+  body.set('data', JSON.stringify(dataObj));
+  const res = await fetch(API_URL, { method:'POST', headers:{ 'Content-Type':'application/x-www-form-urlencoded' }, body });
+  return await res.json();
+}
+async function apiInsert(dataObj, sheet=SHEET_LIST){
+  const body = new URLSearchParams();
+  body.set('token', API_TOKEN);
+  if(sheet) body.set('sheet', sheet);
+  body.set('action', 'insert');
+  body.set('data', JSON.stringify(dataObj));
+  const res = await fetch(API_URL, { method:'POST', headers:{ 'Content-Type':'application/x-www-form-urlencoded' }, body });
+  return await res.json();
+}
+
+/* ===== RENDER TABEL LISTING ===== */
+async function loadData()
+{
+  const notice=document.getElementById('notice');
+  notice.style.display='none'; notice.textContent='';
+  const q=document.getElementById('q').value;
+  const data = await apiRead({page:currentPage,pageSize:(pageSize==='all'?'all':pageSize),q});
+  if(data && data.error){
+    notice.style.display='block';
+    notice.textContent = 'Gagal memuat: ' + data.error + (data.raw ? ' — Cek Web App & token.' : '');
+  }
+  headers = Array.isArray(data?.headers) ? data.headers : [];
+  rows    = Array.isArray(data?.rows)    ? data.rows    : [];
+
+  renderTable();
+  const total = Number.isFinite(data?.total) ? data.total : rows.length;
+  renderPagination(total);
+}
+
+function renderTable()
+{
+  const thead=document.getElementById('thead');
+  const tbody=document.getElementById('tbody');
+
+  if(!headers.length)
+  {
+    thead.innerHTML=''; 
+    tbody.innerHTML='<tr><td>Tidak ada data/headers</td></tr>'; 
+    return;
+  }
+
+  thead.innerHTML = `<tr>${headers.map(h=>`<th>${esc(h)}</th>`).join('')}<th>Aksi</th></tr>`;
+
+  tbody.innerHTML = rows.map((row, i)=>
+  {
+    const rn = row.rowNumber || row._rowNumber || '';
+    const cells = headers.map(h=>`<td>${esc(row[h] ?? '')}</td>`).join('');
+    return `<tr>${cells}<td>
+      <div class="ops">
+        <button class="op-btn btn-quick"data-i="${i}" data-rn="${rn}" title="Edit cepat">✏️</button>
+        <button class="op-btn btn-detail"data-i="${i}"title="Edit detail (fullmaster)">📝</button>
+        <button class="op-btn btn-del"data-rn="${rn}"title="Hapus">🗑️</button>
+      </div>
+    </td></tr>`;
+  }).join('');
+}
+
+const tbodyEl = document.getElementById('tbody');
+tbodyEl.addEventListener('click', (ev)=>
+{
+  const quick = ev.target.closest('.btn-quick');
+  const det   = ev.target.closest('.btn-detail');
+  const del   = ev.target.closest('.btn-del');
+
+  if(quick)
+  {
+    const i  = +quick.dataset.i;
+    const rn = +quick.dataset.rn;
+    // pakai modal cepat yang sudah ada
+    openEdit(rn, JSON.stringify(rows[i]));
+  }
+  if(det)
+  {
+    const i = +det.dataset.i;
+    openDetailEditByIndex(i); // << fungsi baru di bawah
+  }
+  if(del)
+  {
+    const rn = +del.dataset.rn;
+    handleDelete(rn);
+  }
+});
+
+
+function renderPagination(total){
+  const el=document.getElementById('pagination');
+  const totalPages = pageSize==='all' ? 1 : Math.max(1, Math.ceil(total/pageSize));
+  el.style.display = (pageSize==='all' && total<=0) ? 'none' : 'flex';
+  const showingStart = (total===0)?0:(pageSize==='all'?1:((currentPage-1)*pageSize + 1));
+  const showingEnd   = (pageSize==='all')? total : Math.min(currentPage*pageSize, total);
+
+  let html = `<button class="page-btn" onclick="goPage(${Math.max(1,currentPage-1)})" ${currentPage==1?'disabled':''}>Prev</button>`;
+  const windowSize=7;
+  let start=Math.max(1,currentPage-Math.floor(windowSize/2));
+  let end=Math.min(totalPages,start+windowSize-1);
+  if(end-start+1<windowSize) start=Math.max(1,end-windowSize+1);
+  for(let p=start;p<=end;p++){
+    html += `<button class="page-btn ${p===currentPage?'active':''}" onclick="goPage(${p})">${p}</button>`;
+  }
+  html += `<button class="page-btn" onclick="goPage(${Math.min(totalPages,currentPage+1)})" ${currentPage==totalPages?'disabled':''}>Next</button>`;
+  html += `<span class="page-info">Menampilkan ${showingStart}-${showingEnd} dari ${total} data</span>`;
+  el.innerHTML = html;
+}
+
+function goPage(p){ currentPage=p; loadData(); }
+function changePageSize(v){ pageSize=(v==='all'?'all':parseInt(v)); currentPage=1; loadData(); }
+function applySearch(){ currentPage=1; loadData(); }
+
+/* ===== QUICK MODAL (opsional) ===== */
+let modalMode='edit', modalRowNumber=null;
+function openAdd(){ modalMode='add'; modalRowNumber=null; openModalWithFields({}); }
+function openEdit(rn,rowJson){ modalMode='edit'; modalRowNumber=rn; const row=JSON.parse(rowJson); openModalWithFields(row); }
+function openModalWithFields(row){
+  const modal=document.getElementById('modal');
+  const form=document.getElementById('formFields');
+  const title=document.getElementById('modalTitle');
+  title.textContent = modalMode==='add' ? 'Tambah Data' : 'Edit Data (Row '+modalRowNumber+')';
+  form.innerHTML = headers.map(h=>{
+    const val = row[h] ?? '';
+    return `<div class="row"><label>${esc(h)}</label>
+      <input type="text" id="fld_${slug(h)}" value="${escAttr(val)}"></div>`;
+  }).join('');
+  document.getElementById('saveBtn').onclick = saveModal;
+  modal.style.display='flex';
+}
+function closeModal(){ document.getElementById('modal').style.display='none'; }
+async function saveModal(){
+  const obj={}; headers.forEach(h=>{ obj[h] = document.getElementById('fld_'+slug(h)).value; });
+  if(modalMode==='add'){ const r=await apiInsert(obj); if(!r.ok){ toast('Gagal insert: '+(r.error||''), true); return; } }
+  else { const r=await apiUpdate(modalRowNumber, obj); if(!r.ok){ toast('Gagal update: '+(r.error||''), true); return; } }
+  closeModal(); loadData();
+}
+async function handleDelete(rn){
+  if(!rn){ alert('Nomor baris tidak diketahui.'); return; }
+  if(confirm("apa anda yakin hapus data ini ?")){
+    const r=await apiDelete(rn);
+    if(!r.ok){ toast('Gagal hapus: '+(r.error||''), true); return; }
+    loadData();
+  }
+}
+
+/* ===== DETAIL MODAL (fullmasterdatabase) ===== */
+const PREFERRED_KEYS = ['ID PJLP','ID_PJLP','ID','NIK','No','NO','Id'];
+let detailHeaders=[], detailRowNumber=null;
+
+function pickKeyFromRow(row){
+  for(const k of PREFERRED_KEYS){
+    if(k in row){
+      const v = String(row[k] ?? '').trim();
+      if(v) return { key:k, value:v };
+    }
+  }
+  return null;
+}
+
+function asStr(v){ return (v==null?'':String(v)); }
+function slug(h){ return String(h).toLowerCase().replace(/[^a-z0-9]+/g,'_'); }
+function esc(s){ return String(s).replace(/[&<>"']/g,m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+function escAttr(s){ return esc(s).replace(/"/g,'&quot;'); }
+
+async function openDetailEdit(rowJson){
+  const baseRow = JSON.parse(rowJson); // baris dari listing
+  // ambil semua data dari sheet fullmaster
+  const full = await apiRead({ page:1, pageSize:'all', q:'', sheet:SHEET_FULL });
+  detailHeaders = Array.isArray(full?.headers) ? full.headers : [];
+  const fullRows = Array.isArray(full?.rows) ? full.rows : [];
+
+  if(!detailHeaders.length){
+    toast('Sheet fullmasterdatabase kosong / tidak ada header.', true);
+    return;
+  }
+
+  const key = pickKeyFromRow(baseRow);
+  let found = null;
+  if(key){
+    found = fullRows.find(r => String(r[key.key] ?? '').trim() === key.value);
+  }
+
+  // siapkan data untuk form
+  const formData = {};
+  detailHeaders.forEach(h => formData[h] = found ? asStr(found[h]) : asStr(baseRow[h]));
+  detailRowNumber = found?.rowNumber || null;
+
+  renderDetailForm(detailHeaders, formData, key);
+  openDetail();
+}
+
+function renderDetailForm(hdrs, dataObj, keyMeta){
+  const form = document.getElementById('detailForm');
+  form.innerHTML = hdrs.map(h=>{
+    const v = dataObj[h] ?? '';
+    const name = slug(h);
+    // tandai field key (jika ada), tetap editable
+    const label = (keyMeta && keyMeta.key===h) ? `${esc(h)} <small style="color:#6b7280">(key)</small>` : esc(h);
+    return `
+      <div class="f-row">
+        <label for="df_${name}">${label}</label>
+        <input id="df_${name}" data-col="${escAttr(h)}" type="text" value="${escAttr(v)}" />
+        <div class="err" id="er_${name}" style="display:none">Wajib diisi</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openDetail(){ document.getElementById('detailModal').style.display='flex'; }
+function closeDetail(){ document.getElementById('detailModal').style.display='none'; }
+
+function validateDetail(){
+  const inputs = [...document.querySelectorAll('#detailForm [id^="df_"]')];
+  let ok = true;
+  inputs.forEach(inp=>{
+    const val = String(inp.value).trim();
+    const err = document.getElementById('er_'+inp.id.slice(3));
+    if(!val){
+      ok=false; inp.classList.add('invalid'); err.style.display='block';
+    }else{
+      inp.classList.remove('invalid'); err.style.display='none';
+    }
+  });
+  return ok;
+}
+
+async function saveDetail(){
+  if(!validateDetail()) return;
+
+  // rakit object
+  const inputs = [...document.querySelectorAll('#detailForm [id^="df_"]')];
+  const obj = {};
+  inputs.forEach(inp => obj[inp.dataset.col] = String(inp.value).trim());
+
+  let res;
+  if(detailRowNumber){ // update
+    res = await apiUpdate(detailRowNumber, obj, SHEET_FULL);
+  }else{ // insert baru
+    res = await apiInsert(obj, SHEET_FULL);
+  }
+
+  if(res?.ok){
+    toast('Data berhasil disimpan');
+    closeDetail();
+    loadData();
+  }else{
+    toast('Gagal menyimpan: '+(res?.error || 'Unknown error'), true);
+  }
+}
+
+/* ===== Toast ===== */
+let toastTimer=null;
+function toast(msg, isErr=false){
+  const el=document.getElementById('toast');
+  el.textContent=msg;
+  el.className = 'toast' + (isErr?' error':'');
+  el.style.display='block';
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{ el.style.display='none'; }, 2200);
+}
+
+/* ===== Start ===== */
+loadData();
+</script>
+</body>
+</html>
